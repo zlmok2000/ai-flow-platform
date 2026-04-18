@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>AI工作流平台登录</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family: "Microsoft YaHei", sans-serif; }
+        body { height:100vh; display:flex; }
+        .left-panel { width:50%; background:#2c3e50; color:white; padding:80px 60px; display:flex; flex-direction:column; justify-content:space-between; }
+        .left-panel h1 { font-size:36px; margin-bottom:40px; font-weight:600; }
+        .left-panel .desc { font-size:18px; line-height:1.8; opacity:0.9; }
+        .left-panel .contact { font-size:16px; line-height:1.8; margin-top:60px; }
+        .left-panel .contact a { color:#3498db; text-decoration:none; }
+        .right-panel { width:50%; background:#fff; display:flex; align-items:center; justify-content:center; }
+        .login-box { width:360px; }
+        .login-box h2 { font-size:24px; margin-bottom:40px; color:#333; }
+        .form-item { margin-bottom:20px; }
+        .form-item label { display:block; margin-bottom:8px; font-size:16px; color:#555; }
+        .form-item input { width:100%; padding:12px 15px; border:1px solid #ddd; border-radius:4px; font-size:16px; }
+        .login-btn { width:100%; padding:14px; background:#27ae60; color:white; border:none; border-radius:4px; font-size:18px; cursor:pointer; margin-top:10px; }
+        .version { text-align:center; margin-top:20px; color:#999; font-size:14px; }
+    </style>
+</head>
+<body>
+<div class="left-panel">
+    <div>
+        <h1>AI工作流平台</h1>
+        <div class="desc">本平台为企业提供通用AI工作流自动化能力，支持可视化流程编排、智能节点执行、数据安全管控。</div>
+    </div>
+    <div class="contact">
+        <p>公司网站：<a href="https://www.zhangfb.cn" target="_blank">www.zhangfb.cn</a></p>
+        <p>联系电话：18924836585</p>
+        <p>微信号：zzr0129kiki</p>
+    </div>
+</div>
+<div class="right-panel">
+    <div class="login-box">
+        <h2>演示系统 [标准版]</h2>
+        <div class="form-item"><label>帐号</label><input id="username" placeholder="请输入帐号"></div>
+        <div class="form-item"><label>密码</label><input id="password" type="password" placeholder="请输入密码"></div>
+        <button class="login-btn" onclick="login()">登录</button>
+        <div class="version">版本号: v1.0</div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js"></script>
+<script src="/js/api.js"></script>
+<script>
+    function login() {
+        let user = $("#username").val().trim();
+        let pwd = $("#password").val().trim();
+        if (!user || !pwd) { alert("请输入账号密码"); return; }
+        post("/api/user/login", { username:user, password:pwd }, function(res){
+            if (res.code === 200) {
+                localStorage.username = user;
+                location.href = "main.html";
+            } else {
+                alert(res.msg);
+            }
+        })
+    }
+</script>
+</body>
+</html>

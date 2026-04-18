@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>AI意图分类</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui;
+        }
+        body {
+            padding: 16px;
+            margin: 0;
+        }
+        .config-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .config-item {
+            margin-bottom: 16px;
+        }
+        .config-label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 6px;
+            font-weight: 500;
+            display: block;
+        }
+        .config-input, .config-textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .config-textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        .save-config-btn {
+            width: 100%;
+            padding: 10px;
+            background: #3b82f6;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .test-run-area {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #e5e7eb;
+        }
+        .test-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+        .test-result {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f9fafb;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+<div class="config-title">AI意图分类</div>
+
+<div class="config-item">
+    <label class="config-label">大模型地址</label>
+    <input class="config-input" id="api_url">
+</div>
+<div class="config-item">
+    <label class="config-label">模型名称</label>
+    <input class="config-input" id="model">
+</div>
+<div class="config-item">
+    <label class="config-label">可选意图（一行一个）</label>
+    <textarea class="config-textarea" id="intents"></textarea>
+</div>
+<div class="config-item">
+    <label class="config-label">系统提示词</label>
+    <textarea class="config-textarea" id="prompt"></textarea>
+</div>
+
+<button class="save-config-btn" onclick="saveToParent()">保存配置</button>
+
+<div class="test-run-area">
+    <label class="config-label">测试输入</label>
+    <input class="test-input" id="test_input" placeholder="输入用户问题测试">
+    <button class="save-config-btn" style="background:#10b981" onclick="runIntentTest()">运行分类</button>
+    <div class="test-result" id="test_result"></div>
+</div>
+
+<script>
+    let currentConfig = {};
+
+    // 接收主页面传来的配置
+    window.addEventListener("message", function(e){
+        if (e.data.type === "LOAD_CONFIG") {
+            currentConfig = e.data.config;
+            loadForm();
+        }
+    });
+
+    function loadForm() {
+        $("#api_url").val(currentConfig.api_url || "http://localhost:11434/api/generate");
+        $("#model").val(currentConfig.model || "deepseek-r1:7b");
+        $("#intents").val(currentConfig.intents || "");
+        $("#prompt").val(currentConfig.prompt || "你是意图分类器，请从用户问题中判断属于哪个意图，只输出意图名称。");
+    }
+
+    // 保存 → 发给父页面
+    function saveToParent() {
+        let cfg = {
+            api_url: $("#api_url").val(),
+            model: $("#model").val(),
+            intents: $("#intents").val(),
+            prompt: $("#prompt").val()
+        };
+        window.parent.postMessage({
+            type: "SAVE_NODE_CONFIG",
+            config: cfg
+        }, "*");
+    }
+
+    async function runIntentTest(){
+        let text = $("#test_input").val().trim();
+        if(!text){ alert("请输入测试内容"); return; }
+        let cfg = currentConfig;
+        if(!cfg.api_url || !cfg.model){ alert("请先填写模型地址和模型名称"); return; }
+
+        let intents = cfg.intents.split("\n").filter(i=>i.trim());
+        let prompt = `
+${cfg.prompt}
+可选意图：${intents.join(",")}
+用户输入：${text}
+只输出意图：`.trim();
+
+        $("#test_result").text("调用中...");
+        try {
+            let res = await fetch(cfg.api_url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ model: cfg.model, prompt: prompt, stream: false })
+            });
+            let json = await res.json();
+            $("#test_result").text("结果：" + json.response?.trim() || "无");
+        } catch(e){
+            $("#test_result").text("失败");
+        }
+    }
+</script>
+<script src="/js/jquery.min.js"></script>
+</body>
+</html>

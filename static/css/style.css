@@ -1,0 +1,7 @@
+*{box-sizing:border-box;}
+body{font-family:Arial;margin:0;padding:20px;background:#f7f8fa;}
+.container{max-width:1000px;margin:0 auto;}
+.login-box{max-width:360px;margin:80px auto;padding:20px;border:1px solid #ccc;border-radius:8px;background:white;}
+input,textarea,button{width:100%;margin:6px 0;padding:10px;font-size:14px;}
+button{background:#456ecd;color:white;border:none;border-radius:4px;cursor:pointer;}
+.flow-item{display:flex;justify-content:space-between;align-items:center;padding:10px;margin:6px 0;background:white;border:1px solid #eee;}

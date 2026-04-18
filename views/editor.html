@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>流程编辑器 - FastGPT 风格</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #f5f7fa;
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        input, textarea, select {
+            user-select: auto !important;
+            font-family: inherit;
+        }
+
+        .editor-container {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .editor-header {
+            padding: 12px 24px;
+            background: #fff;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        #flow-name {
+            padding: 6px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            margin-left: auto;
+        }
+        .btn {
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-back { background: #f3f4f6; }
+        .btn-save { background: #3b82f6; color: #fff; }
+        .btn-del { background: #ef4444; color: #fff; }
+
+        .editor-layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .node-sidebar {
+            width: 220px;
+            background: #fff;
+            border-right: 1px solid #e5e7eb;
+            padding: 16px;
+        }
+        .sidebar-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .node-item {
+            padding: 10px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .node-item:hover {
+            background: #eff6ff;
+            border-color: #3b82f6;
+        }
+
+        #canvas {
+            flex: 1;
+            background: #f5f7fa;
+            position: relative;
+            background-image: radial-gradient(#d1d5db 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* 右侧配置面板：加载外部HTML */
+        .config-panel {
+            width: 320px;
+            background: #fff;
+            border-left: 1px solid #e5e7eb;
+            padding: 0;
+            overflow-y: auto;
+        }
+        #config-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .flow-node {
+            position: absolute;
+            width: 220px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border: 2px solid transparent;
+            cursor: move;
+        }
+        .flow-node.selected {
+            border-color: #3b82f6;
+        }
+        .node-header {
+            padding: 10px;
+            font-weight: 600;
+            font-size: 13px;
+            border-bottom: 1px solid #f3f4f6;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .node-body {
+            padding: 10px;
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        .node-start    { border-top: 4px solid #10b981; }
+        .node-ai       { border-top: 4px solid #8b5cf6; }
+        .node-reply    { border-top: 4px solid #3b82f6; }
+        .node-extract  { border-top: 4px solid #f59e0b; }
+        .node-db       { border-top: 4px solid #ef4444; }
+
+        path { stroke-width: 2px; stroke: #94a3b8; }
+        path.selected { stroke-width: 4px; stroke: #3b82f6; }
+    </style>
+</head>
+
+<body>
+<div class="editor-container">
+    <div class="editor-header">
+        <div class="header-title">流程编辑器</div>
+        <input type="text" id="flow-name" placeholder="请输入流程名称">
+        <div class="header-actions">
+            <button class="btn btn-back" onclick="location.href='flow_list.html'">← 返回</button>
+            <button class="btn btn-save" onclick="saveFlow()">💾 保存</button>
+            <button class="btn btn-del" id="deleteBtn">🗑️ 删除</button>
+        </div>
+    </div>
+
+    <div class="editor-layout">
+        <div class="node-sidebar">
+            <div class="sidebar-title">节点库</div>
+            <div class="node-item" data-type="start" data-cls="node-start">🚀 开始</div>
+            <div class="node-item" data-type="intent_classify" data-cls="node-ai">🧠 AI分类</div>
+            <div class="node-item" data-type="reply" data-cls="node-reply">💬 回复</div>
+            <div class="node-item" data-type="extract" data-cls="node-extract">📝 提取</div>
+            <div class="node-item" data-type="db_query" data-cls="node-db">🗄️ 数据库</div>
+        </div>
+
+        <div id="canvas"></div>
+
+        <!-- 右侧改为 iframe -->
+        <div class="config-panel">
+            <iframe id="config-iframe" src=""></iframe>
+        </div>
+    </div>
+</div>
+
+<script src="/js/jquery.min.js"></script>
+<script src="/js/jsplumb.min.js"></script>
+<script>
+    let flowConfig = { nodes: [], edges: [] };
+    let currentNode = null;
+    let flowId = new URLSearchParams(location.search).get('id') || 0;
+    let userId = localStorage.userId || 1;
+    let jsPlumbInstance;
+
+    let selected = { type: null, id: null, conn: null };
+
+    $(function(){
+        initJsPlumb();
+        bindEvents();
+        if (flowId) loadFlow();
+        $(".node-item").dblclick(function(){
+            addNodeToCenter($(this).data('type'), $(this).data('cls'));
+        });
+
+        // 接收子页面发来的保存事件
+        window.addEventListener("message", function(e){
+            if (e.data.type === "SAVE_NODE_CONFIG") {
+                currentNode.config = e.data.config;
+                alert("保存成功");
+            }
+        });
+    });
+
+    function initJsPlumb() {
+        jsPlumbInstance = jsPlumb.getInstance({
+            Endpoint: ["Dot", { radius:5 }],
+            Connector:"Bezier",
+            PaintStyle:{ stroke:"#94a3b8", strokeWidth:2 },
+            EndpointStyle:{ fill:"#94a3b8" },
+            Container:"canvas"
+        });
+    }
+
+    function bindEvents() {
+        $(document).on("click", "#canvas path", function(e){
+            e.stopPropagation();
+            deselect();
+            $(this).addClass("selected");
+            let conn = jsPlumbInstance.getAllConnections().find(c => c.canvas.contains(this));
+            selected = { type:"conn", conn:conn };
+        });
+
+        $("#canvas").click(function(e){
+            if ($(e.target).attr("id") === "canvas") deselect();
+        });
+
+        $("#deleteBtn").click(function(){
+            if (selected.type === "node") {
+                jsPlumbInstance.removeAllEndpoints(selected.id);
+                $("#"+selected.id).remove();
+                flowConfig.nodes = flowConfig.nodes.filter(n => n.id !== selected.id);
+                flowConfig.edges = flowConfig.edges.filter(e => e.from !== selected.id && e.to !== selected.id);
+            }
+            if (selected.type === "conn" && selected.conn) {
+                jsPlumbInstance.deleteConnection(selected.conn);
+                flowConfig.edges = flowConfig.edges.filter(e => !(e.from === selected.conn.sourceId && e.to === selected.conn.targetId));
+            }
+            deselect();
+        });
+    }
+
+    function deselect() {
+        $(".flow-node").removeClass("selected");
+        $("path").removeClass("selected");
+        selected = { type:null, id:null, conn:null };
+    }
+
+    function addNodeToCenter(type, cls){
+        let cv = $("#canvas")[0];
+        let ox = (Math.random()-0.5)*60;
+        let oy = (Math.random()-0.5)*60;
+
+        let newNode = {
+            id:'n_'+Date.now(),
+            type:type, cls:cls,
+            x: cv.clientWidth/2 - 110 + ox,
+            y: cv.clientHeight/2 - 40 + oy,
+            config:{}
+        };
+
+        let last = flowConfig.nodes[flowConfig.nodes.length-1];
+        flowConfig.nodes.push(newNode);
+        renderSingleNode(newNode);
+
+        if(last){
+            flowConfig.edges.push({from:last.id, to:newNode.id});
+            jsPlumbInstance.connect({
+                source:last.id, target:newNode.id,
+                anchors:["Right","Left"]
+            });
+        }
+    }
+
+    function renderSingleNode(n){
+        let $node = $(`
+    <div class="flow-node ${n.cls}" id="${n.id}" style="left:${n.x}px;top:${n.y}px">
+        <div class="node-header">${icon(n.type)} ${title(n.type)}</div>
+        <div class="node-body">${desc(n.type)}</div>
+    </div>`);
+
+        $node.click(function(e){
+            e.stopPropagation();
+            deselect();
+            $(this).addClass("selected");
+            selected = { type:"node", id:n.id };
+            currentNode = n;
+            openConfigPanel(n);
+        });
+
+        $("#canvas").append($node);
+
+        jsPlumbInstance.addEndpoint(n.id, {anchors:"Right", isSource:true});
+        jsPlumbInstance.addEndpoint(n.id, {anchors:"Left",  isTarget:true});
+
+        jsPlumbInstance.draggable(n.id, {
+            stop:function(el){
+                let item = flowConfig.nodes.find(x=>x.id===el.id);
+                if(item){
+                    item.x = el.offsetLeft;
+                    item.y = el.offsetTop;
+                }
+            }
+        });
+    }
+
+    // ======================
+    // 【核心】打开对应配置页
+    // ======================
+    function openConfigPanel(node) {
+        let mapping = {
+            start:            "/edit/start",
+            intent_classify:  "/edit/intent",
+            reply:            "/edit/reply",
+            extract:          "/edit/extract",
+            db_query:         "/edit/db"
+        };
+        let url = mapping[node.type] || "";
+        $("#config-iframe").attr("src", url + "?t=" + Date.now());
+
+        setTimeout(() => {
+            let frame = document.getElementById("config-iframe");
+            frame.contentWindow.postMessage({
+                type: "LOAD_CONFIG",
+                config: node.config || {}
+            }, "*");
+        }, 200);
+    }
+
+    function render(){
+        jsPlumbInstance.reset();
+        $("#canvas .flow-node").remove();
+        deselect();
+        flowConfig.nodes.forEach(n=>renderSingleNode(n));
+        flowConfig.edges.forEach(e=>{
+            jsPlumbInstance.connect({source:e.from, target:e.to, anchors:["Right","Left"]});
+        });
+    }
+
+    function title(t){
+        return {
+            start:"开始",
+            intent_classify:"AI分类",
+            reply:"回复",
+            extract:"提取",
+            db_query:"数据库"
+        }[t]||t;
+    }
+    function icon(t){
+        return {
+            start:"🚀",
+            intent_classify:"🧠",
+            reply:"💬",
+            extract:"📝",
+            db_query:"🗄️"
+        }[t]||"";
+    }
+    function desc(t){
+        return {
+            start:"流程入口",
+            intent_classify:"意图识别/多分类",
+            reply:"消息回复",
+            extract:"变量抽取",
+            db_query:"SQL查询"
+        }[t]||"";
+    }
+
+    function loadFlow(){
+        $.get("/api/flow/list?user_id="+userId,res=>{
+            let f=res.data?.find(x=>x.Id==flowId);
+            if(f){
+                $("#flow-name").val(f.Name);
+                flowConfig = JSON.parse(f.ConfigJson);
+                render();
+            }
+        });
+    }
+
+    function saveFlow(){
+        let n=$("#flow-name").val().trim();
+        if(!n){alert("请输入名称");return;}
+
+        flowConfig.nodes.forEach(node => {
+            let $el = $('#' + node.id);
+            if ($el.length) {
+                node.x = parseInt($el.css('left')) || 0;
+                node.y = parseInt($el.css('top')) || 0;
+            }
+        });
+
+        let inputData = {
+            id: parseInt(flowId) || 0,
+            name: n,
+            user_id: parseInt(userId) || 0,
+            config_json: JSON.stringify(flowConfig)
+        };
+
+        $.ajax({
+            url: "/api/flow/save",
+            method: "POST",
+            contentType: "application/json",
+            data: JSON.stringify(inputData),
+            success: function(res){
+                if (res.code === 0 || res.code === 200) {
+                    alert("保存成功");
+                    location.href = "flow_list.html";
+                } else {
+                    alert("保存失败,"+res.msg);
+                }
+            },
+            error: function(){
+                alert("保存失败，接口异常");
+            }
+        });
+    }
+</script>
+</body>
+</html>

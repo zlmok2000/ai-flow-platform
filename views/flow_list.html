@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>流程管理</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Microsoft YaHei", sans-serif; }
+        body { padding: 20px; background: #f9fafc; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .page-header h3 { font-size: 16px; color: #333; }
+        .btn-primary { padding: 8px 16px; background: #27ae60; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+        .btn-primary:hover { background: #229954; }
+        .flow-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .flow-table th { background: #f8f9fa; padding: 12px 10px; text-align: left; font-size: 14px; color: #333; border-bottom: 1px solid #eee; }
+        .flow-table td { padding: 12px 10px; font-size: 13px; color: #333; border-bottom: 1px solid #f1f1f1; }
+        .flow-table tr:hover { background: #f8f9fa; }
+        .btn { padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; border: none; margin: 0 2px; }
+        .btn-edit { background: #3498db; color: #fff; }
+        .btn-run { background: #27ae60; color: #fff; }
+        .btn-del { background: #e74c3c; color: #fff; }
+        .empty { text-align: center; padding: 40px 0; color: #999; background: #fff; border-radius: 8px; }
+    </style>
+</head>
+<body>
+<div class="page-header">
+    <h3>流程管理</h3>
+    <button class="btn-primary" onclick="createFlow()">➕ 新建流程</button>
+</div>
+
+<table class="flow-table" id="flowTable">
+    <thead>
+    <tr>
+        <th>流程名称</th>
+        <th>创建时间</th>
+        <th>更新时间</th>
+        <th>操作</th>
+    </tr>
+    </thead>
+    <tbody id="flowList"></tbody>
+</table>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js"></script>
+<script>
+    let userId = localStorage.userId || 1;
+
+    $(function () { loadFlowList(); });
+
+    // 新建流程 → 跳转到编辑器
+    function createFlow() {
+        location.href = "editor.html";
+    }
+
+    // 编辑流程 → 跳转到编辑器
+    function editFlow(id) {
+        location.href = "editor.html?id=" + id;
+    }
+
+    // 删除流程
+    function deleteFlow(id) {
+        if (!confirm("确定删除？")) return;
+        $.post("/api/flow/delete", { id: id, user_id: userId }, function (res) {
+            if (res.code === 0) {
+                alert("删除成功");
+                loadFlowList();
+            } else {
+                alert(res.msg);
+            }
+        });
+    }
+
+    // 加载流程列表
+    function loadFlowList() {
+        $.get("/api/flow/list?user_id=" + userId, function (res) {
+            let list = res.data || [];
+            let html = "";
+            if (list.length === 0) {
+                $("#flowTable").hide();
+                $("#flowList").parent().after('<div class="empty">暂无流程，点击新建</div>');
+                return;
+            }
+            $("#flowTable").show();
+            $(".empty").remove();
+            list.forEach(item => {
+                html += `
+            <tr>
+                <td>${item.Name}</td>
+                <td>${item.CreateTime || "-"}</td>
+                <td>${item.UpdateTime || "-"}</td>
+                <td>
+                    <button class="btn btn-edit" onclick="editFlow(${item.Id})">编辑</button>
+                    <button class="btn btn-run" onclick="runFlow(${item.Id})">运行</button>
+                    <button class="btn btn-del" onclick="deleteFlow(${item.Id})">删除</button>
+                </td>
+            </tr>`;
+            });
+            $("#flowList").html(html);
+        });
+    }
+
+    function runFlow(id) {
+        location.href = "run.html?id=" + id;
+    }
+</script>
+</body>
+</html>

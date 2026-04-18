@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>AI工作流平台</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family: "Microsoft YaHei", sans-serif; user-select:none; }
+        html, body { height:100%; overflow:hidden; }
+
+        /* 顶部 */
+        .header {
+            height:60px;
+            background:#2c3e50;
+            color:white;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            padding:0 20px;
+        }
+        .header .title { font-size:20px; font-weight:bold; }
+        .header .info { display:flex; align-items:center; gap:15px; }
+        .header .logout {
+            background:#e74c3c;
+            color:white;
+            border:none;
+            padding:6px 12px;
+            border-radius:4px;
+            cursor:pointer;
+        }
+
+        /* 底部 */
+        .footer {
+            height:36px;
+            background:#f5f5f5;
+            text-align:center;
+            line-height:36px;
+            font-size:12px;
+            color:#666;
+            border-top:1px solid #ddd;
+        }
+
+        /* 中间容器 */
+        .container {
+            display:flex;
+            height:calc(100% - 60px - 36px);
+        }
+
+        /* 左侧菜单 20% */
+        .menu {
+            width:15%;
+            background:#34495e;
+            color:white;
+            padding-top:10px;
+        }
+        .menu-item {
+            padding:14px 20px;
+            cursor:pointer;
+            border-left:4px solid transparent;
+            transition: all 0.2s;
+        }
+        .menu-item:hover {
+            background:#2c3e50;
+            border-left:4px solid #4d8e9e;
+        }
+        /* 柔和蓝高亮，不刺眼 */
+        .menu-item.active {
+            background:#426b7e;
+            border-left:4px solid #6bb9d0;
+            font-weight:bold;
+        }
+
+        /* 右侧工作区 80% */
+        .workspace {
+            width:80%;
+            height:100%;
+            border:none;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 顶部 -->
+<div class="header">
+    <div class="title">AI 工作流自动化平台</div>
+    <div class="info">
+        <span id="user-name">管理员</span>
+        <button class="logout" onclick="logout()">退出登录</button>
+    </div>
+</div>
+
+<!-- 中间 -->
+<div class="container">
+    <div class="menu">
+        <div class="menu-item active" onclick="openPage('flow_list.html', this)">流程管理</div>
+        <div class="menu-item" onclick="openPage('user_list.html', this)">用户管理</div>
+        <div class="menu-item" onclick="openPage('setting.html', this)">系统设置</div>
+    </div>
+    <iframe id="mainFrame" class="workspace" src="flow_list.html"></iframe>
+</div>
+
+<!-- 底部 -->
+<div class="footer">
+    © 2025 zhangfb.cn &nbsp;&nbsp; 版本号：v1.0.0
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+    // 加载页面 + 菜单高亮
+    function openPage(url, ele) {
+        document.querySelectorAll(".menu-item").forEach(item => {
+            item.classList.remove("active");
+        });
+        ele.classList.add("active");
+        document.getElementById("mainFrame").src = url;
+    }
+
+    // 退出登录
+    function logout() {
+        if(confirm("确定退出？")) {
+            window.location.href = "/index.html";
+        }
+    }
+
+    // 显示用户名
+    window.onload = function() {
+        let user = localStorage.username || "管理员";
+        document.getElementById("user-name").innerText = "欢迎，" + user;
+    }
+</script>
+</body>
+</html>
