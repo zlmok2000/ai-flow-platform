@@ -76,10 +76,7 @@
 <body>
 <div class="config-title">AI意图分类</div>
 
-<div class="config-item">
-    <label class="config-label">大模型地址</label>
-    <input class="config-input" id="api_url">
-</div>
+<!-- 移除大模型地址配置项 -->
 <div class="config-item">
     <label class="config-label">模型名称</label>
     <input class="config-input" id="model">
@@ -114,16 +111,15 @@
     });
 
     function loadForm() {
-        $("#api_url").val(currentConfig.api_url || "http://localhost:11434/api/generate");
+        // 移除api_url相关逻辑，保留其他配置项默认值
         $("#model").val(currentConfig.model || "deepseek-r1:7b");
         $("#intents").val(currentConfig.intents || "");
         $("#prompt").val(currentConfig.prompt || "你是意图分类器，请从用户问题中判断属于哪个意图，只输出意图名称。");
     }
 
-    // 保存 → 发给父页面
+    // 保存 → 发给父页面（移除api_url字段）
     function saveToParent() {
         let cfg = {
-            api_url: $("#api_url").val(),
             model: $("#model").val(),
             intents: $("#intents").val(),
             prompt: $("#prompt").val()
@@ -137,27 +133,45 @@
     async function runIntentTest(){
         let text = $("#test_input").val().trim();
         if(!text){ alert("请输入测试内容"); return; }
-        let cfg = currentConfig;
-        if(!cfg.api_url || !cfg.model){ alert("请先填写模型地址和模型名称"); return; }
 
-        let intents = cfg.intents.split("\n").filter(i=>i.trim());
-        let prompt = `
-${cfg.prompt}
-可选意图：${intents.join(",")}
-用户输入：${text}
-只输出意图：`.trim();
+        // 校验核心配置项
+        let cfg = {
+            model: $("#model").val().trim(),
+            intents: $("#intents").val().trim(),
+            prompt: $("#prompt").val().trim()
+        };
+        if(!cfg.model){ alert("请先填写模型名称"); return; }
+        if(!cfg.intents){ alert("请先填写可选意图"); return; }
 
         $("#test_result").text("调用中...");
         try {
-            let res = await fetch(cfg.api_url, {
+            // 调用后端新增的Test接口（路由对应 /api/intent/test）
+            let res = await fetch("/api/intent/test", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ model: cfg.model, prompt: prompt, stream: false })
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    model: cfg.model,
+                    intents: cfg.intents,
+                    prompt: cfg.prompt,
+                    test_input: text // 对应controller的TestIntentReq.TestInput
+                })
             });
+
+            if(!res.ok){
+                throw new Error(`请求失败：${res.status}`);
+            }
+
             let json = await res.json();
-            $("#test_result").text("结果：" + json.response?.trim() || "无");
+            if(json.code === 0){
+                $("#test_result").text("结果：" + (json.data?.intent || "无"));
+            } else {
+                $("#test_result").text("失败：" + (json.msg || "未知错误"));
+            }
         } catch(e){
-            $("#test_result").text("失败");
+            $("#test_result").text("失败：" + e.message);
+            console.error("意图分类测试失败：", e);
         }
     }
 </script>

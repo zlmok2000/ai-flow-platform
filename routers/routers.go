@@ -27,6 +27,9 @@ func init() {
 	web.Router("/edit/extract", &controllers.EditController{}, "get:Extract")
 	web.Router("/edit/db", &controllers.EditController{}, "get:Db")
 
+	// 新增意图分类测试接口路由
+	web.Router("/api/intent/test", &controllers.NodeIntentController{}, "post:Test")
+
 	// 用户
 	web.Router("/api/user/login", &controllers.UserController{}, "POST:Login")
 	web.Router("/api/user/register", &controllers.UserController{}, "POST:Register")
